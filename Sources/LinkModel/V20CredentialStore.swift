@@ -10,6 +10,7 @@ public enum V20CredentialStoreError: Error, Equatable, CustomStringConvertible, 
     case encodingFailed
     case decodingFailed
     case invalidCredentialData(String)
+    case transportUnavailable
     case workspaceTokenRejected
     case noPlaudDeviceFound
     case privateKeyPairMismatch
@@ -24,6 +25,8 @@ public enum V20CredentialStoreError: Error, Equatable, CustomStringConvertible, 
             return "钥匙串中的凭据格式已损坏或版本不兼容，请清除后重新导入。"
         case .invalidCredentialData(let detail):
             return "凭据完整性校验失败：\(detail)"
+        case .transportUnavailable:
+            return "本机传输配置缺失或无效，无法导入授权。仍可使用「本地录音与转写」。"
         case .workspaceTokenRejected:
             return "检测到 Workspace Token（工作区令牌），请使用匹配的个人账号授权。"
         case .noPlaudDeviceFound:
@@ -377,7 +380,7 @@ public final class EphemeralURLSessionTransport: V20HTTPTransport {
 /// Exchanges a one-time `plaud-UT` / `pld_ut` cookie strictly in memory for offline BLE V20 credentials
 /// (`sn-sign`, RSA-2048 private key DER, 32-char `bindToken`), and immediately discards the cookie.
 public final class V20CredentialImporter: Sendable {
-    public static let defaultFernetKey: String = {
+    public static let defaultFernetKey: String? = {
         // Packaged apps must never read configuration from the build checkout.
         let url: URL?
         if Bundle.main.bundleURL.pathExtension == "app" {
@@ -387,8 +390,8 @@ public final class V20CredentialImporter: Sendable {
                 .deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent("Resources/.local-transport/primary")
         }
-        guard let url else { return "" }
-        return (try? String(contentsOf: url, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard let url, (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return nil }
+        return (try? String(contentsOf: url, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
     }()
 
     private static let allowedImportEndpoints: Set<String> = [
@@ -399,14 +402,17 @@ public final class V20CredentialImporter: Sendable {
     ]
 
     private let transport: V20HTTPTransport
-    private let fernetKey: String
+    private let fernetKey: String?
+    public var canImport: Bool { fernetKey != nil }
 
     public init(
         transport: V20HTTPTransport = EphemeralURLSessionTransport(),
-        fernetKey: String = V20CredentialImporter.defaultFernetKey
+        fernetKey: String? = V20CredentialImporter.defaultFernetKey
     ) {
         self.transport = transport
-        self.fernetKey = fernetKey
+        self.fernetKey = fernetKey.flatMap { value in
+            V20Fernet.base64urlDecode(value)?.count == 32 ? value : nil
+        }
     }
 
     /// Performs the one-time cloud exchange and returns validated offline credentials.
@@ -417,6 +423,7 @@ public final class V20CredentialImporter: Sendable {
         preferredSerial: String? = nil,
         now: Date = Date()
     ) async throws -> V20StoredCredentials {
+        guard canImport else { throw V20CredentialStoreError.transportUnavailable }
         var ephemeralInput = rawUserToken
         defer { ephemeralInput.removeAll(keepingCapacity: false) }
 

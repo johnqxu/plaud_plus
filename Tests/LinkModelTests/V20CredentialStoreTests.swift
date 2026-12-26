@@ -150,7 +150,7 @@ private final class MockHTTPTransport: V20HTTPTransport, @unchecked Sendable {
     let mockKeychain = InMemoryKeychainStorage()
     let store = V20CredentialStore(storage: mockKeychain)
     let transport = MockHTTPTransport { _ in (500, [:], Data()) }
-    let importer = V20CredentialImporter(transport: transport)
+    let importer = V20CredentialImporter(transport: transport, fernetKey: V20Fernet.base64urlEncode(Data(repeating: 1, count: 32)))
 
     let workspaceJWT = makeSyntheticJWT(payload: [
         "sub": "user_1",
@@ -193,4 +193,19 @@ private final class MockHTTPTransport: V20HTTPTransport, @unchecked Sendable {
             bindToken32: "too_short"
         )
     }
+}
+
+@Test func missingOrMalformedTransportNeverSendsAuthorization() async throws {
+    let transport = MockHTTPTransport { _ in (500, [:], Data()) }
+    let store = InMemoryKeychainStorage()
+    let token = makeSyntheticJWT(payload: ["sub": "fixture", "exp": 4_100_000_000])
+    for value in [nil, "", "   ", "malformed"] {
+        let importer = V20CredentialImporter(transport: transport, fernetKey: value)
+        #expect(!importer.canImport)
+        await #expect(throws: V20CredentialStoreError.transportUnavailable) {
+            _ = try await importer.importAndStore(rawUserToken: token, into: V20CredentialStore(storage: store))
+        }
+    }
+    #expect(transport.recordedPaths.isEmpty)
+    #expect(store.count == 0)
 }

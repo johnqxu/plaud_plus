@@ -14,6 +14,8 @@ final class TranscriptionController: ObservableObject {
             refreshStorageHealth()
         }
     }
+    @Published private(set) var hasOpenFolder: Bool
+    private(set) var didCheckStorage: Bool
     @Published private(set) var storageHealth: ExternalStorageHealth
     @Published private(set) var localRecordings: [LocalAudioRecording] = []
     @Published private(set) var taskStatuses: [String: TranscriptionTaskStatus] = [:]
@@ -38,6 +40,7 @@ final class TranscriptionController: ObservableObject {
 
     init(
         exportDirectory: URL,
+        deferLocalAccess: Bool = false,
         bridge: SpeechTranscriptionBridge = SpeechTranscriptionBridge(),
         defaults: UserDefaults = .standard
     ) {
@@ -53,10 +56,18 @@ final class TranscriptionController: ObservableObject {
             return SpeechWorkerConfiguration()
         }()
         let root = URL(fileURLWithPath: (loadedConfig.speechRootPath as NSString).expandingTildeInPath)
-        let cache = root.appendingPathComponent("cache/tmp/playback-" + UUID().uuidString)
-        self.playback = AudioPlaybackController(cache: AudioPlaybackCache(cacheDirectory: cache))
+        self.hasOpenFolder = !deferLocalAccess
+        self.didCheckStorage = !deferLocalAccess
         self.config = loadedConfig
-        self.storageHealth = bridge.inspectHealth(config: loadedConfig)
+        let health = deferLocalAccess ? ExternalStorageHealth(
+            isReady: false, speechRootPath: loadedConfig.speechRootPath, resolvedWorkerScriptPath: nil,
+            externalVolumeMounted: false, isSafeOutsideHome: false, venvReady: false, diarizenVenvReady: false,
+            summary: "仅回放无需语音模型", blockingReason: "转写前请检查语音环境。"
+        ) : bridge.inspectHealth(config: loadedConfig)
+        self.storageHealth = health
+        let parent = health.isReady ? root.appendingPathComponent("cache/tmp") : FileManager.default.temporaryDirectory
+        let cache = parent.appendingPathComponent("playback-" + UUID().uuidString)
+        self.playback = AudioPlaybackController(cache: AudioPlaybackCache(cacheDirectory: cache))
         refreshLocalRecordings()
     }
 
@@ -70,16 +81,23 @@ final class TranscriptionController: ObservableObject {
     }
 
     func updateExportDirectory(_ url: URL) {
-        if url.standardizedFileURL != store.exportDirectory { cancelAll() }
+        if url.standardizedFileURL != store.exportDirectory {
+            cancelAll()
+            playback.cleanupTemporaryFiles()
+            activeDetailRecordingID = nil
+        }
+        hasOpenFolder = true
         store.setExportDirectory(url)
         refreshLocalRecordings()
     }
 
     func refreshStorageHealth() {
+        didCheckStorage = true
         storageHealth = bridge.inspectHealth(config: config)
     }
 
     func refreshLocalRecordings() {
+        guard hasOpenFolder else { return }
         let scanned = store.scanLocalRecordings()
         localRecordings = scanned
         for rec in scanned {
@@ -132,6 +150,7 @@ final class TranscriptionController: ObservableObject {
 
     /// Hook called by `Bluetooth` whenever BLE or Wi-Fi sync finishes writing a `.ogg` file.
     func handleNewlySyncedRecording(url: URL) {
+        hasOpenFolder = true
         refreshLocalRecordings()
         guard config.autoTranscribeAfterSync else { return }
         guard !store.hasCachedTranscript(for: url) else { return }

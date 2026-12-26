@@ -8,6 +8,7 @@ let package = Package(
     targets: [
         .target(name: "LinkModel"),
         .executableTarget(name: "PinLink", dependencies: ["LinkModel"]),
+        .testTarget(name: "PinLinkTests", dependencies: ["PinLink", "LinkModel"]),
         .testTarget(name: "LinkModelTests", dependencies: ["LinkModel"])
     ]
 )

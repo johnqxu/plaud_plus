@@ -7,6 +7,7 @@ struct LocalRecordingsView: View {
     @ObservedObject var transcription: TranscriptionController
     @State private var showVoiceprints = false
     @State private var showSettings = false
+    @State private var playbackRecording: LocalAudioRecording?
     @State private var searchText = ""
 
     private let teal = Color(red: 0, green: 0.44, blue: 0.45)
@@ -43,20 +44,28 @@ struct LocalRecordingsView: View {
             }
 
             HStack(spacing: 10) {
+                Button("选择文件夹") { ble.chooseExportDirectory() }
+                    .help("打开已有 .ogg 录音，同时设置同步保存目录")
                 TextField("搜索本地录音文件名、时间或转写内容", text: $searchText)
                     .textFieldStyle(.roundedBorder)
                 Button {
                     transcription.refreshStorageHealth()
                     transcription.refreshLocalRecordings()
                 } label: {
-                    Label("刷新", systemImage: "arrow.clockwise")
+                    Label("检查环境并刷新", systemImage: "arrow.clockwise")
                 }
                 Button {
-                    showVoiceprints = true
+                    transcription.refreshStorageHealth()
+                    if transcription.storageHealth.isReady {
+                        showVoiceprints = true
+                    } else {
+                        transcription.bannerError = transcription.storageHealth.blockingReason
+                    }
                 } label: {
                     Label("声纹库管理", systemImage: "person.wave.2")
                 }
                 Button {
+                    transcription.refreshStorageHealth()
                     showSettings = true
                 } label: {
                     Label("转写设置", systemImage: "slider.horizontal.3")
@@ -66,8 +75,21 @@ struct LocalRecordingsView: View {
             recordingsList
         }
         .onAppear {
-            transcription.refreshStorageHealth()
             transcription.refreshLocalRecordings()
+        }
+        .sheet(item: $playbackRecording) { recording in
+            VStack(spacing: 16) {
+                HStack {
+                    Text(verbatim: recording.fileName).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button("关闭") { playbackRecording = nil }.keyboardShortcut(.cancelAction)
+                }
+                RecordingPlaybackBar(playback: transcription.playback) { EmptyView() }
+            }
+            .padding(20)
+            .frame(width: 680)
+            .task { await transcription.playback.load(audioURL: recording.url) }
+            .onDisappear { transcription.playback.stop() }
         }
         .sheet(isPresented: $showVoiceprints) {
             VoiceprintManagerSheet(transcription: transcription)
@@ -79,14 +101,14 @@ struct LocalRecordingsView: View {
 
     private var storageAndEngineHeader: some View {
         HStack(spacing: 12) {
-            // External disk & worker status card
+            let blocked = transcription.didCheckStorage && !transcription.storageHealth.isReady
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
-                    Image(systemName: transcription.storageHealth.isReady ? "externaldrive.fill.badge.checkmark" : "externaldrive.badge.exclamationmark")
-                        .foregroundStyle(transcription.storageHealth.isReady ? teal : .red)
+                    Image(systemName: blocked ? "externaldrive.badge.exclamationmark" : "waveform")
+                        .foregroundStyle(blocked ? .red : teal)
                     Text(transcription.storageHealth.summary)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(transcription.storageHealth.isReady ? teal : .red)
+                        .foregroundStyle(blocked ? .red : teal)
                     Spacer()
                     Text("语音环境存储检查")
                         .font(.caption2.weight(.medium))
@@ -101,7 +123,9 @@ struct LocalRecordingsView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                if let reason = transcription.storageHealth.blockingReason {
+                if !transcription.didCheckStorage {
+                    Text("回放需 FFmpeg。转写前可点「检查环境并刷新」。").font(.caption2)
+                } else if let reason = transcription.storageHealth.blockingReason {
                     Text(reason)
                         .font(.caption2)
                         .foregroundStyle(.red)
@@ -117,7 +141,7 @@ struct LocalRecordingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(nsColor: .controlBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(transcription.storageHealth.isReady ? Color.secondary.opacity(0.2) : Color.red.opacity(0.4)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(blocked ? Color.red.opacity(0.4) : Color.secondary.opacity(0.2)))
 
             // Engine & quick switches card
             VStack(alignment: .leading, spacing: 6) {
@@ -149,7 +173,7 @@ struct LocalRecordingsView: View {
                         .toggleStyle(.switch)
                         .controlSize(.mini)
                 }
-                Text(verbatim: "本地目录：\(ble.exportDirectory.path)")
+                Text(verbatim: transcription.hasOpenFolder ? "本地目录：\(ble.exportDirectory.path)" : "尚未选择本地录音目录")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -170,9 +194,9 @@ struct LocalRecordingsView: View {
                     Image(systemName: "waveform.badge.magnifyingglass")
                         .font(.system(size: 32, weight: .light))
                         .foregroundStyle(.secondary)
-                    Text(transcription.localRecordings.isEmpty ? "本地目录暂无已同步的 .ogg 录音" : "没有匹配的录音")
+                    Text(transcription.localRecordings.isEmpty ? "选择本地 .ogg 录音" : "没有匹配的录音")
                         .font(.title3.weight(.medium))
-                    Text("请先在「扫描与同步」通过 Wi-Fi 快传或蓝牙同步 NotePin S 录音，或在目录设置中选择已有 .ogg 所在目录。")
+                    Text("点击「选择文件夹」打开含 .ogg 文件的目录，无需连接设备。该目录也用于保存同步录音。")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -225,6 +249,7 @@ struct LocalRecordingsView: View {
                         Spacer(minLength: 8)
 
                         HStack(spacing: 6) {
+                            Button("回放") { playbackRecording = rec }.controlSize(.small)
                             if status.isRunning {
                                 if rec.cachedTranscript != nil {
                                     Button("查看转写") { transcription.openDetail(for: rec.url) }.controlSize(.small)
@@ -246,7 +271,6 @@ struct LocalRecordingsView: View {
                                     transcription.startTranscription(for: rec.url)
                                 }
                                 .controlSize(.small)
-                                .disabled(!transcription.storageHealth.isReady)
                             } else {
                                 Button("转写") {
                                     transcription.startTranscription(for: rec.url)
@@ -254,7 +278,6 @@ struct LocalRecordingsView: View {
                                 .buttonStyle(.borderedProminent)
                                 .tint(teal)
                                 .controlSize(.small)
-                                .disabled(!transcription.storageHealth.isReady)
                             }
 
                             Button("在访达中显示") {

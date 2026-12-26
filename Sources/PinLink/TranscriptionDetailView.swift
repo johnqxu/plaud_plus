@@ -193,17 +193,7 @@ struct TranscriptionDetailView: View {
     }
 
     private var playbackBar: some View {
-        HStack(spacing: 12) {
-            Button {
-                playback.togglePlayPause()
-            } label: {
-                Image(systemName: playback.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                    .font(.system(size: 26))
-                    .foregroundStyle(teal)
-            }
-            .buttonStyle(.plain)
-            .disabled(playback.isPreparing || playback.duration <= 0)
-
+        RecordingPlaybackBar(playback: playback) {
             Button {
                 showTiming.toggle()
             } label: {
@@ -223,48 +213,7 @@ struct TranscriptionDetailView: View {
                     }
                 }.padding().frame(width: 260)
             }
-            Toggle("人声增强", isOn: Binding(
-                get: { playback.enhanced },
-                set: { enabled in Task { await playback.setEnhanced(enabled) } }
-            ))
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .disabled(playback.isPreparing || playback.duration <= 0)
-            .help("仅增强回放中的弱人声，不更改原录音、转写和声纹。")
-            if playback.isPreparing {
-                ProgressView().controlSize(.small)
-                Text("正在准备播放副本…")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if let err = playback.errorMessage {
-                Text(err)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            } else {
-                Text(SpeechTimeFormatting.formatHHMMSS(playback.currentTime))
-                    .font(.caption.monospacedDigit())
-                    .frame(width: 60, alignment: .trailing)
-
-                Slider(
-                    value: Binding(
-                        get: { playback.currentTime },
-                        set: { playback.seek(to: $0, autoPlay: playback.isPlaying) }
-                    ),
-                    in: 0...max(playback.duration, 0.1)
-                )
-                .tint(teal)
-
-                Text(SpeechTimeFormatting.formatHHMMSS(playback.duration))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 60, alignment: .leading)
-            }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(.quaternary))
     }
 
     // MARK: - Speaker Summary Pills (Click to Batch Rename + Enroll Voiceprint)
@@ -677,5 +626,68 @@ struct TranscriptionDetailView: View {
             return speakerPalette[idx % speakerPalette.count]
         }
         return speakerPalette[abs(fallbackIndex) % speakerPalette.count]
+    }
+}
+
+struct RecordingPlaybackBar<Accessory: View>: View {
+    @ObservedObject var playback: AudioPlaybackController
+    @ViewBuilder var accessory: Accessory
+    private let teal = Color(red: 0, green: 0.44, blue: 0.45)
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button {
+                playback.togglePlayPause()
+            } label: {
+                Image(systemName: playback.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                    .font(.system(size: 26))
+                    .foregroundStyle(teal)
+            }
+            .buttonStyle(.plain)
+            .disabled(playback.isPreparing || playback.duration <= 0)
+
+            accessory
+            Toggle("人声增强", isOn: Binding(
+                get: { playback.enhanced },
+                set: { enabled in Task { await playback.setEnhanced(enabled) } }
+            ))
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .disabled(playback.isPreparing || playback.duration <= 0)
+            .help("仅增强回放中的弱人声，不更改原录音、转写和声纹。")
+            if playback.isPreparing {
+                ProgressView().controlSize(.small)
+                Text("正在准备播放副本…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if let err = playback.errorMessage {
+                Text(err)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            } else {
+                Text(SpeechTimeFormatting.formatHHMMSS(playback.currentTime))
+                    .font(.caption.monospacedDigit())
+                    .frame(width: 60, alignment: .trailing)
+
+                Slider(
+                    value: Binding(
+                        get: { playback.currentTime },
+                        set: { playback.seek(to: $0, autoPlay: playback.isPlaying) }
+                    ),
+                    in: 0...max(playback.duration, 0.1)
+                )
+                .tint(teal)
+
+                Text(SpeechTimeFormatting.formatHHMMSS(playback.duration))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 60, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color(nsColor: .controlBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(.quaternary))
     }
 }

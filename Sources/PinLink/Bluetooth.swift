@@ -66,11 +66,13 @@ final class Bluetooth: NSObject, ObservableObject, @preconcurrency CBCentralMana
 
     // Keep all scan callbacks, publishing a coherent snapshot once per second.
     private var collecting: Session?
-    @Published private(set) var authorization = CBManager.authorization
+    @Published private(set) var authorization: CBManagerAuthorization = .notDetermined
     @Published private(set) var radio: CBManagerState?
 
     private let credentialStore: V20CredentialStore
     private let credentialImporter: V20CredentialImporter
+    var canImportCredentials: Bool { credentialImporter.canImport }
+    private var deviceWorkspaceOpened = false
     private let recordingStore: RecordingSyncStore
 
     private var central: CBCentralManager?
@@ -115,18 +117,30 @@ final class Bluetooth: NSObject, ObservableObject, @preconcurrency CBCentralMana
     init(
         credentialStore: V20CredentialStore = V20CredentialStore(),
         credentialImporter: V20CredentialImporter = V20CredentialImporter(),
-        recordingStore: RecordingSyncStore = RecordingSyncStore()
+        recordingStore: RecordingSyncStore? = nil
     ) {
+        let recordingStore = recordingStore ?? RecordingSyncStore(loadIndexOnInit: credentialImporter.canImport)
         self.credentialStore = credentialStore
         self.credentialImporter = credentialImporter
         self.recordingStore = recordingStore
         self.exportDirectory = recordingStore.exportDirectory
         self.autoSyncEnabled = recordingStore.autoSyncEnabled
         self.preferWiFiOnAutoSync = recordingStore.preferWiFiOnAutoSync
-        let defaultIface = V20WiFiInterfaceSelector.defaultWiFiInterfaceName()
-        self.selectedWiFiInterface = defaultIface
-        self.availableWiFiInterfaces = V20WiFiInterfaceSelector.selectableInterfaceNames(defaultInterface: defaultIface)
+        self.selectedWiFiInterface = ""
+        self.availableWiFiInterfaces = []
         super.init()
+        if canImportCredentials {
+            openDeviceWorkspace()
+        } else {
+            mode = .localRecordings
+        }
+    }
+
+    private func openDeviceWorkspace() {
+        guard !deviceWorkspaceOpened else { return }
+        deviceWorkspaceOpened = true
+        authorization = CBManager.authorization
+        refreshAvailableWiFiInterfaces()
         reloadCredentialSummary()
     }
 
@@ -221,7 +235,7 @@ final class Bluetooth: NSObject, ObservableObject, @preconcurrency CBCentralMana
 
     func chooseExportDirectory() {
         let panel = NSOpenPanel()
-        panel.title = "选择 NotePin S 录音本地保存文件夹"
+        panel.title = "选择本地 .ogg 录音与同步保存文件夹"
         panel.prompt = "选择文件夹"
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -229,11 +243,15 @@ final class Bluetooth: NSObject, ObservableObject, @preconcurrency CBCentralMana
         panel.allowsMultipleSelection = false
         panel.directoryURL = exportDirectory
         if panel.runModal() == .OK, let selected = panel.url {
-            recordingStore.setExportDirectory(selected)
-            exportDirectory = recordingStore.exportDirectory
-            reconcileLocalSyncIndex()
-            onExportDirectoryChanged?(exportDirectory)
+            selectExportDirectory(selected)
         }
+    }
+
+    func selectExportDirectory(_ selected: URL) {
+        recordingStore.setExportDirectory(selected)
+        exportDirectory = recordingStore.exportDirectory
+        reconcileLocalSyncIndex()
+        onExportDirectoryChanged?(exportDirectory)
     }
 
     func openExportDirectoryInFinder() {
@@ -276,10 +294,11 @@ final class Bluetooth: NSObject, ObservableObject, @preconcurrency CBCentralMana
         comparison = VisibilityTrial()
         visibility = comparison.state
         mode = next
+        if next == .standard { openDeviceWorkspace() }
     }
 
     func scan() {
-        guard canSwitch else { return }
+        guard canSwitch, mode != .localRecordings else { return }
         fallbackScanTask?.cancel()
         fallbackScanTask = nil
         if !wifiPhase.isActive, case .completed = wifiPhase {
@@ -699,6 +718,10 @@ final class Bluetooth: NSObject, ObservableObject, @preconcurrency CBCentralMana
         let stored: V20StoredCredentials
         do {
             guard let loaded = try credentialStore.load() else {
+                if !canImportCredentials {
+                    syncState.resetOnDisconnect(reason: V20CredentialStoreError.transportUnavailable.description)
+                    return
+                }
                 syncState.resetOnDisconnect(reason: "已建立只读连接。请先在上方导入账号授权 存入钥匙串，再开启 V20 同步。")
                 return
             }

@@ -10,7 +10,7 @@ struct PinLinkApp: App {
 
     init() {
         let ble = Bluetooth()
-        let tr = TranscriptionController(exportDirectory: ble.exportDirectory)
+        let tr = TranscriptionController(exportDirectory: ble.exportDirectory, deferLocalAccess: !ble.canImportCredentials)
         ble.onRecordingSynced = { [weak tr] url in
             tr?.handleNewlySyncedRecording(url: url)
         }
@@ -25,9 +25,11 @@ struct PinLinkApp: App {
         Window("Plaud Plus", id: "main") {
             ContentView(ble: bluetooth, transcription: transcription)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                    bluetooth.refreshPermission()
-                    bluetooth.reconcileLocalSyncIndex()
-                    transcription.refreshStorageHealth()
+                    if bluetooth.mode != .localRecordings {
+                        bluetooth.refreshPermission()
+                        bluetooth.reconcileLocalSyncIndex()
+                    }
+                    if transcription.didCheckStorage { transcription.refreshStorageHealth() }
                     transcription.refreshLocalRecordings()
                 }
                 .onDisappear {
@@ -45,7 +47,7 @@ struct PinLinkApp: App {
     }
 }
 
-private struct ContentView: View {
+struct ContentView: View {
     @ObservedObject var ble: Bluetooth
     @ObservedObject var transcription: TranscriptionController
     @State private var selection: UUID?
@@ -241,12 +243,17 @@ private struct ContentView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(teal)
                     .controlSize(.small)
+                    .disabled(!ble.canImportCredentials)
                     if ble.credentialSummary != nil {
                         Button("清除") {
                             showClearCredentialsAlert = true
                         }
                         .controlSize(.small)
                     }
+                }
+                if !ble.canImportCredentials {
+                    Text(V20CredentialStoreError.transportUnavailable.description)
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 if let summary = ble.credentialSummary {
                     Text(verbatim: "\(summary.deviceModel.displayName) · \(summary.redactedSerialLabel) · \(summary.regionDisplayLabel)")
@@ -259,7 +266,7 @@ private struct ContentView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                } else {
+                } else if ble.canImportCredentials || ble.credentialErrorMessage != nil {
                     Text(ble.credentialErrorMessage ?? "导入个人账号授权，设备凭据将保存在本机钥匙串。")
                         .font(.caption)
                         .foregroundStyle(ble.credentialErrorMessage == nil ? Color.secondary : Color.red)
@@ -505,13 +512,17 @@ private struct ContentView: View {
             } else if ble.credentialSummary == nil {
                 HStack(spacing: 10) {
                     Image(systemName: "key.fill").foregroundStyle(.orange)
-                    Text("已建立只读 BLE 连接，请导入匹配的账号授权以尝试鉴权与增量同步。")
-                        .font(.callout)
-                    Spacer()
-                    Button("导入账号授权") { showImportSheet = true }
-                        .buttonStyle(.borderedProminent)
-                        .tint(teal)
-                        .controlSize(.small)
+                    if ble.canImportCredentials {
+                        Text("已建立只读 BLE 连接，请导入匹配的账号授权以尝试鉴权与增量同步。")
+                            .font(.callout)
+                        Spacer()
+                        Button("导入账号授权") { showImportSheet = true }
+                            .buttonStyle(.borderedProminent)
+                            .tint(teal)
+                            .controlSize(.small)
+                    } else {
+                        Text(V20CredentialStoreError.transportUnavailable.description).font(.callout)
+                    }
                 }
             }
         }
@@ -800,15 +811,20 @@ private struct ContentView: View {
             Text("Wi-Fi 快传 · BLE 同步 · 本地转写").foregroundStyle(.white.opacity(0.72)).padding(.top, 4)
             Spacer(minLength: 20)
             VStack(spacing: 12) {
-                statusRow("蓝牙权限", ble.permission)
-                statusRow("Mac 蓝牙", ble.radioLabel)
-                statusRow("钥匙串凭据", ble.credentialSummary != nil ? "已就绪" : "未配置", highlight: ble.credentialSummary != nil)
-                statusRow("自动同步", ble.autoSyncEnabled ? "开启" : "关闭")
-                statusRow("Wi-Fi 网卡", ble.selectedWiFiInterface)
+                if ble.mode == .localRecordings {
+                    statusRow("录音目录", transcription.hasOpenFolder ? "已选择" : "待选择")
+                    statusRow("本地录音", String(transcription.localRecordings.count))
+                } else {
+                    statusRow("蓝牙权限", ble.permission)
+                    statusRow("Mac 蓝牙", ble.radioLabel)
+                    statusRow("钥匙串凭据", ble.credentialSummary != nil ? "已就绪" : "未配置", highlight: ble.credentialSummary != nil)
+                    statusRow("自动同步", ble.autoSyncEnabled ? "开启" : "关闭")
+                    statusRow("Wi-Fi 网卡", ble.selectedWiFiInterface)
+                }
                 Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
-                statusRow("语音外置盘", transcription.storageHealth.isReady ? "已就绪" : "未就绪", highlight: transcription.storageHealth.isReady)
+                statusRow("语音外置盘", transcription.storageHealth.isReady ? "已就绪" : (transcription.didCheckStorage ? "未就绪" : "待检查"), highlight: transcription.storageHealth.isReady)
                 statusRow("默认引擎", transcription.config.selectedEngine.shortLabel, highlight: transcription.config.selectedEngine == .g2Diarizen)
-                statusRow("BLE 连接", phase.label, highlight: phase.label == "已连接")
+                if ble.mode != .localRecordings { statusRow("BLE 连接", phase.label, highlight: phase.label == "已连接") }
                 if ble.wifiPhase != .idle {
                     statusRow("Wi-Fi 快传", ble.wifiPhase.shortLabel, highlight: ble.wifiPhase.isActive)
                 }

@@ -149,6 +149,7 @@ public final class RecordingSyncStore: @unchecked Sendable {
     public init(
         exportDirectory: URL? = nil,
         defaults: UserDefaults = .standard,
+        loadIndexOnInit: Bool = true,
         fileManager: FileManager = .default
     ) {
         self.fileManager = fileManager
@@ -160,7 +161,7 @@ public final class RecordingSyncStore: @unchecked Sendable {
         } else {
             self._exportDirectory = Self.defaultExportDirectory(fileManager: fileManager)
         }
-        reloadIndex()
+        if loadIndexOnInit { reloadIndex() }
     }
 
     public var autoSyncEnabled: Bool {

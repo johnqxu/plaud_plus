@@ -10,15 +10,15 @@ Plaud Plus is an unofficial macOS app that syncs recordings from your PLAUD Note
 
 Copy new recordings to your Mac, review a meeting or interview by speaker and time, and click a segment to hear the original audio. You can also work with existing `.ogg` files without connecting a recorder.
 
-**New checkout?** You can compile and run the tests below without a PLAUD account. Packaging requires an unbundled transport file. Initial device authorization also requires a compatible account session token and permission to use it with this client. [How to get and use a Plaud Token](#how-to-get-and-use-a-plaud-token).
+**Start with your own audio.** Build, package, and open the app without an account, device, transport configuration, or models. [Choose a folder of recordings](#open-local-recordings) and use FFmpeg for playback. Device authorization is separate. See [How to get and use a Plaud Token](#how-to-get-and-use-a-plaud-token).
 
 ### Build from source
 
 | Goal | Requirements |
 | --- | --- |
 | Compile and run Swift tests | macOS 14 or later and Xcode with Swift 6. The Swift package has no third-party dependencies. |
-| Package the app | A separate local transport configuration, excluded from the repository. |
-| Sync a recorder | A NotePin S already linked to an authorized account, matching credentials, and permission to use Bluetooth and write to the destination. Initial authorization requires internet access. |
+| Package and open the app | The same macOS and Xcode tools. Browsing local recordings needs only folder access. Playback and voice enhancement need `ffmpeg`. |
+| Sync a recorder | A NotePin S already linked to an authorized account, matching credentials, and permission to use Bluetooth and write to the destination. Initial import requires a separate transport configuration, a compatible session token, permission to use both, and internet access. |
 | Transcribe locally | The default setup targets Apple Silicon and requires an external drive, Python environments, audio tools, and model weights. Models are not included. Skip this setup if you only need to sync. |
 
 From the root of a fresh checkout, run these commands without a recorder, account, or speech models.
@@ -32,15 +32,28 @@ The first command builds the `PinLink` executable. The second runs Swift tests. 
 
 For a quick offline example, run `swift test --filter transcriptionStoreScansOggSavesCacheAndBatchRenamesSpeakers`. This test uses temporary files and a synthetic transcript to check file discovery, speaker renaming, and saving. It needs no models and does not transcribe audio.
 
-**Development launch.** `swift run PinLink` targets the SwiftUI window directly. It skips the packaging check and does not include the app bundle’s permission descriptions. Startup can read the local Keychain and selected recording folder. There is no isolated demo mode. Use the tests for a clean trial and the packaged app for Bluetooth. Existing local recordings can be transcribed without an account token once the speech environment is ready.
+### Open local recordings
 
-#### Package the macOS app
+Run these commands in the repository root to build and open the app.
 
-The [packaging script](scripts/build-app.sh) requires a nonempty `Resources/.local-transport/primary`. **A fresh checkout lacks this file and packaging will stop.** If you already have an authorized copy, restore it from a trusted backup. Otherwise you can still build and test the Swift package. Keep account credentials and device keys out of this file. This repository does not provide credential extraction tools or instructions.
+```sh
+./scripts/build-app.sh
+open "dist/Plaud Plus.app"
+```
 
-Once configured, run `./scripts/build-app.sh` to create or update `dist/Plaud Plus.app`, or `./scripts/build-app.sh --preview` for a bundle under `dist/preview/`. Open the app bundle in Finder so macOS can read its permission descriptions. The script generates an icon, copies the transport configuration, and signs the bundle locally with an ad hoc signature. **Do not distribute a bundle containing local configuration.** Signing again may trigger new permission prompts.
+1. Without transport configuration the app opens **本地录音与转写** (Local recordings and transcription). Click **选择文件夹** (Choose folder) and select a folder containing your own `.ogg` files. Only files at the top level appear. The folder also becomes the destination for future device sync. In local mode, select the folder again after relaunch.
+2. Click **回放** (Playback), then play, seek, or toggle **人声增强** (Voice enhancement). No transcript or speech models are needed. If FFmpeg is missing, install it separately, for example with `brew install ffmpeg` if you use Homebrew.
+3. For transcription, voiceprints, and meeting notes, follow [Optional local transcription](#optional-local-transcription). Click **检查环境并刷新** to check the speech environment and refresh the list. A missing speech environment does not block playback.
+
+The [packaging script](scripts/build-app.sh) builds a fresh bundle, signs it locally with an ad hoc signature, and verifies it. Use `./scripts/build-app.sh --preview` or `./scripts/build-app.sh --voice-preview` for preview builds in `dist/preview/`. Each mode replaces its own previous output. Signing again may trigger new permission prompts.
+
+For development, `swift run PinLink` opens the window without the bundle’s permission descriptions. Use the packaged app for Bluetooth. This is a real app with persistent settings. A configured launch or opening **扫描与同步** (Scan and sync) can read Keychain and the saved recording directory.
 
 ### How to get and use a Plaud Token
+
+I do not provide instructions for extracting credentials from browser sessions or reusing them in other clients.
+
+**Device import only.** Initial import and reimport need a separate local transport configuration. The repository omits it. If you already have an authorized copy, restore it from a trusted backup to `Resources/.local-transport/primary`, rebuild, and reopen the app. The script embeds a readable, nonempty file when present. **Never distribute a bundle containing this configuration.** To remove it from a build, rebuild that mode without the file. Keep account tokens and device keys out of this file.
 
 **What the app needs.** In this project, `plaud-UT` refers to the personal account session token (JWT) used for initial authorization in earlier PLAUD web sign-in tests. An OAuth authorization code, verification code, workspace token, or output from MCP or CLI will not serve that purpose. The session token and `Resources/.local-transport/primary` are separate requirements. Neither can replace the other. Never write a token into that file.
 
@@ -62,7 +75,7 @@ Sync keeps the originals on the recorder by default. A separate action can **per
 
 ### Optional local transcription
 
-**本地录音与转写** (Local recordings and transcription) lists `.ogg` files at the top level of the selected folder. For existing recordings, choose their folder under **扫描与同步**. Open **转写设置** (Transcription settings) and check the following before starting.
+For existing recordings, open **本地录音与转写 → 转写设置** (Transcription settings) and check the following before starting.
 
 1. **Prepare tools and storage.** You need Git, `uv`, Python 3.11, `ffmpeg`, and `ffprobe`. Check the volume name in Transcription settings. The speech directory is `Models/speech` on that volume. Paths under your home directory are rejected. The worker requires at least 5 GiB free, in addition to space for packages and models.
 2. **Review the installer.** [setup_env.sh](speech-worker/scripts/setup_env.sh) uses the network to install [dependencies](speech-worker/pyproject.toml), clone DiariZen, and create `venv` and `venv-diarizen`. Check the fixed mount point and Python path before running it. Setting `PLAUD_SPEECH_ROOT` alone does not change the mount check or app settings.
@@ -87,7 +100,7 @@ Click a speaker label to rename it. **The rename dialog selects voiceprint enrol
 | --- | --- |
 | Audio and sync index | The default folder is `Plaud Plus` in Documents. It contains `.ogg` files and the hidden `.plaud-plus-sync-index.json`. |
 | Transcripts, speaker labels, and notes | JSON files named after recordings in `.plaud-transcripts/` under the selected folder. |
-| Voiceprints and temporary audio | In the speech directory, `voiceprints/` stores names and feature vectors. Processing and playback use `cache/tmp/`. |
+| Voiceprints and temporary audio | In the speech directory, `voiceprints/` stores names and feature vectors. Processing uses `cache/tmp/`. Playback copies use that cache if the speech environment was ready at startup, otherwise the macOS temporary directory. An interrupted session may leave temporary copies. |
 | Credentials and preferences | Keychain stores device credentials. macOS preferences store folders and switches. Clearing credentials does not delete recordings. |
 
 Audio travels to the Mac over Bluetooth or the device hotspot. The default speech engine processes audio locally. Authorization, installing dependencies, and obtaining models may require internet access. How the optional proofreading service handles data depends on your deployment.
@@ -100,9 +113,9 @@ Select an archive folder in settings before exporting to Obsidian. After confirm
 
 Check Bluetooth permissions and allow about 15 seconds for scanning. Search by name or use **仅看 Plaud 线索** to filter. **静止对照** compares signals with and without passive shielding. Skip it if you have no shielding pouch. **移动辅助识别** compares signal changes as you move the device near, away, and back. Names, signal strength, and filters cannot prove identity.
 
-**Why did compilation succeed but packaging fail?**
+**Why is account import unavailable?**
 
-Swift builds an executable. If the script reports `Missing local transport configuration`, check the packaging section. You can still compile and run tests without that configuration.
+Missing or malformed transport configuration disables import and renewal. You can still open local audio. If valid device credentials were saved previously, the app can still use them for a matching device. Scanning alone never grants access to recordings.
 
 **Why does transcription or playback fail after the readiness check passes?**
 
@@ -128,15 +141,15 @@ Original project source files marked `SPDX-License-Identifier: MPL-2.0` are lice
 
 Plaud Plus 是一款非官方 macOS 应用，可将 PLAUD NotePin S 的录音增量同步到 Mac，在本地转写并标注说话人。你可以按时间查看会议或访谈记录，点击片段回听原声。已有 `.ogg` 文件也可以直接在本地处理，无需连接设备。
 
-**第一次检出源码？** 无需 PLAUD 账号即可按下文编译和测试。打包需要仓库未提供的传输配置。真机首次授权还需要兼容的账号会话令牌，并且须获准在本客户端中使用。详见[如何获取和使用 Plaud Token](#如何获取和使用-plaud-token)。
+**先用自己的录音试试。** 无需账号、设备、传输配置或模型即可编译、打包和启动。可直接[打开本地录音](#打开本地录音)，安装 FFmpeg 后即可回放。真机授权另有条件，详见[如何获取和使用 Plaud Token](#如何获取和使用-plaud-token)。
 
 ### 从源码开始
 
 | 目标 | 需要准备 |
 | --- | --- |
 | 编译 Swift 程序、运行测试 | macOS 14 或更高版本，带 Swift 6 的 Xcode。Swift 包没有第三方依赖。 |
-| 打包应用 | 另备本机传输配置，仓库未附带。 |
-| 从真机同步 | 已绑定的 NotePin S、匹配的账号授权、蓝牙和目录访问权限。首次导入授权需要联网。 |
+| 打包和启动 | 使用上面的 macOS 和 Xcode 工具即可。浏览本地录音只需目录访问权限，回放和人声增强需要 `ffmpeg`。 |
+| 从真机同步 | 已绑定的 NotePin S、匹配的账号授权、蓝牙和目录访问权限。首次导入需要独立的传输配置、兼容的账号会话令牌和相应使用许可，并需联网。 |
 | 在 Mac 上转写 | 默认方案面向 Apple Silicon，另需外置盘、Python 环境、音频工具和模型权重。仓库不含模型，仅同步录音可以跳过。 |
 
 首次检出源码后，在仓库根目录运行以下命令。无需连接设备、登录账号或安装语音模型。
@@ -150,15 +163,28 @@ swift test
 
 想离线体验一项功能，可运行 `swift test --filter transcriptionStoreScansOggSavesCacheAndBatchRenamesSpeakers`。测试用临时文件和合成转写检查录音列表、说话人改名与保存，不加载模型，也不实际识别音频。
 
-**开发启动**。运行 `swift run PinLink` 会直接尝试打开 SwiftUI 窗口，不经过打包检查，也没有应用包里的权限说明。启动时可能读取本机钥匙串和所选录音目录。项目没有隔离的演示模式。想在干净环境中试用请运行测试，使用蓝牙请打开打包后的应用。语音环境就绪后，转写已有本地录音无需账号令牌。
+### 打开本地录音
 
-#### 打包 macOS 应用
+在仓库根目录运行以下命令，打包并打开应用。
 
-[打包脚本](scripts/build-app.sh)要求 `Resources/.local-transport/primary` 存在且非空。**仓库不提供此文件，直接打包会退出。** 如果你已合法持有这份配置，请从可信备份恢复。没有配置仍可编译和测试 Swift 包。不要把账号凭据或设备密钥放进去。仓库不提供获取账号凭据的工具或教程。
+```sh
+./scripts/build-app.sh
+open "dist/Plaud Plus.app"
+```
 
-配置就绪后，运行 `./scripts/build-app.sh` 生成或更新 `dist/Plaud Plus.app`，也可用 `./scripts/build-app.sh --preview` 在 `dist/preview/` 生成预览包。请从访达打开应用包，以加载系统权限说明。脚本会生成图标、复制传输配置并使用本机临时签名。**请勿分发含本机配置的应用包。** 重新签名后，系统可能再次询问权限。
+1. 没有传输配置时，应用直接进入「本地录音与转写」。点击「选择文件夹」，打开存有本人 `.ogg` 录音的目录。列表只显示目录顶层的录音。这个目录也会成为以后真机同步的保存位置。本地模式下，重新启动后请再次选择目录。
+2. 点击「回放」，即可播放、拖动进度条或切换「人声增强」。无需先转写或安装语音模型。若缺少 FFmpeg，请单独安装，使用 Homebrew 时可运行 `brew install ffmpeg`。
+3. 如需转写、声纹和纪要，请参阅[可选的本地转写](#可选的本地转写)。点击「检查环境并刷新」可检查语音环境并刷新列表。语音环境缺失不影响回放。
+
+[打包脚本](scripts/build-app.sh)会新建应用包，使用本机临时签名并验签。运行 `./scripts/build-app.sh --preview` 或 `./scripts/build-app.sh --voice-preview` 可在 `dist/preview/` 生成预览包。每种模式会替换自己上次生成的同名包。重新签名后，系统可能再次询问权限。
+
+开发时可以用 `swift run PinLink` 直接打开窗口，但没有应用包中的权限说明。使用蓝牙请打开打包后的应用。应用会保存偏好设置。带配置启动或进入「扫描与同步」时，可能读取钥匙串和已保存的录音目录。
 
 ### 如何获取和使用 Plaud Token
+
+我不会提供从浏览器会话中提取凭据，或将这些凭据转用于其他客户端的教程。
+
+**仅导入设备授权需要传输配置。** 首次导入和重新导入都需要这份独立的本机配置，仓库未附带。若你已合法持有，可从可信备份恢复到 `Resources/.local-transport/primary`，重新打包并打开应用。打包脚本会嵌入存在且可读的非空配置文件。**请勿分发含本机配置的应用包。** 若要移除包内配置，请在没有该文件时重新打包对应模式。不要把账号令牌或设备密钥写入该文件。
 
 **需要哪种令牌？** 本项目所说的 `plaud-UT` 是早期实测中登录 PLAUD 网页后用于客户端首次授权的个人账号会话令牌（JWT）。OAuth 授权码、验证码、工作区令牌以及 MCP 或 CLI 的输出都不能拿来替代。会话令牌和 `Resources/.local-transport/primary` 传输配置用途独立，不能互换。切勿把令牌写入该文件。
 
@@ -180,7 +206,7 @@ swift test
 
 ### 可选的本地转写
 
-在「本地录音与转写」中可以看到保存目录顶层的 `.ogg` 文件。使用已有录音时，在「扫描与同步」里选择它所在的文件夹即可。转写前先打开「转写设置」，核对以下项目。
+使用已有录音时，请先打开「本地录音与转写 → 转写设置」，核对以下项目。
 
 1. **准备工具和外置盘**。需要 Git、`uv`、Python 3.11、`ffmpeg` 和 `ffprobe`。请在「转写设置」中核对卷名。语音目录位于该卷的 `Models/speech` 下，不能放在用户主目录内。工作进程要求至少 5 GiB 剩余空间，安装依赖和模型还需另留空间。
 2. **检查安装脚本**。[setup_env.sh](speech-worker/scripts/setup_env.sh) 会联网安装[依赖](speech-worker/pyproject.toml)、拉取 DiariZen，建立 `venv` 和 `venv-diarizen`。运行前请核对脚本中固定检查的挂载点和 Python 路径。单改 `PLAUD_SPEECH_ROOT` 不会取消挂载检查，也不会更改应用设置。
@@ -205,7 +231,7 @@ swift test
 | --- | --- |
 | 录音与同步索引 | 默认在「文稿」下的 `Plaud Plus` 目录，包含 `.ogg` 和隐藏文件 `.plaud-plus-sync-index.json`。 |
 | 转写、说话人标签和纪要 | 保存目录下的 `.plaud-transcripts/`，按录音文件名保存 JSON。 |
-| 声纹与临时音频 | 语音目录下的 `voiceprints/` 保存姓名和特征向量，`cache/tmp/` 用于处理和回放。 |
+| 声纹与临时音频 | 语音目录下的 `voiceprints/` 保存姓名和特征向量，`cache/tmp/` 用于处理音频。启动时语音环境已就绪，回放副本也存放于此，否则使用 macOS 临时目录。异常退出可能遗留副本。 |
 | 设备凭据与偏好 | 设备凭据在钥匙串，目录和开关等偏好由 macOS 保存。清除凭据不会删除录音。 |
 
 录音经蓝牙或设备热点传到 Mac。默认语音引擎在本机处理音频。账号授权、安装依赖和获取模型可能需要联网，校对服务的行为取决于你的部署。
@@ -218,9 +244,9 @@ swift test
 
 检查蓝牙权限，等待约 15 秒完成扫描。可搜索名称，或用「仅看 Plaud 线索」筛选。「静止对照」比较被动遮挡前后信号，「移动辅助识别」观察移近、移远、移回时的变化。没有屏蔽袋可跳过对照。名称、信号强度和筛选结果都不能证明设备身份。
 
-**为什么编译成功却打不开完整应用？**
+**为什么不能导入账号授权？**
 
-Swift 构建只生成可执行文件。若打包提示 `Missing local transport configuration`，请检查上述本机配置。没有合法配置时，仍可编译和运行测试。
+传输配置缺失或格式无效时，应用会停用导入和重新导入。本地音频仍可使用。若钥匙串已有有效设备凭据，仍可用于匹配的设备。仅扫描到设备无法获得录音访问权限。
 
 **为什么环境显示就绪，转写或回放仍失败？**
 
