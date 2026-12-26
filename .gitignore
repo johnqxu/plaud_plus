@@ -1,0 +1,26 @@
+.build/
+.swiftpm/
+dist/
+.DS_Store
+
+/Resources/.local-transport/
+
+# Local credentials, recordings, speech artifacts and caches
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.ogg
+*.wav
+*.mp3
+*.m4a
+*.transcript.json
+.plaud-transcripts/
+.plaud-plus-sync-index.json
+voiceprints/
+*.npy
+*.ckpt
+*.safetensors
+*.log
+*.bak

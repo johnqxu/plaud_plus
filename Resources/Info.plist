@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>PinLink</string>
+    <key>CFBundleIdentifier</key><string>local.plaudplus.public.PinLink</string>
+    <key>CFBundleName</key><string>Plaud Plus</string>
+    <key>CFBundleDisplayName</key><string>Plaud Plus</string>
+    <key>CFBundleVersion</key><string>11</string>
+    <key>CFBundleShortVersionString</key><string>0.8.0</string>
+    <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>用于在本机扫描附近的低功耗蓝牙设备，连接已绑定的 Plaud NotePin S 并离线增量同步导出 .ogg 录音，或在二次确认后管理机身单条录音。</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>用于在局域网 Wi-Fi 网卡的 8081 端口接收 Plaud NotePin S 的 Wi-Fi 快传反向 WebSocket 连接，实现高速离线同步录音。</string>
+</dict>
+</plist>
