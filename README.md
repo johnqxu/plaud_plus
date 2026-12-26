@@ -1,8 +1,32 @@
 # Plaud Plus
 
+**[Download for Mac · 下载 macOS 安装包（DMG）](https://github.com/johnqxu/plaud_plus/releases/download/v0.8.0/Plaud-Plus-0.8.0-11-universal.dmg)** · [SHA-256](https://github.com/johnqxu/plaud_plus/releases/download/v0.8.0/Plaud-Plus-0.8.0-11-universal.dmg.sha256) · [Release notes · 发行说明](https://github.com/johnqxu/plaud_plus/releases/tag/v0.8.0)
+
+**v0.8.0** · 3.23 MB · macOS 14+ · Apple silicon & Intel (Universal 2)
+
 Plaud Plus is an unofficial macOS app that syncs recordings from your PLAUD NotePin S and transcribes them locally with speaker labels.
 
-[English](#english) · [简体中文](#简体中文)
+[English guide](#english) · [中文安装步骤](#安装步骤) · [简体中文指南](#简体中文)
+
+## Install on macOS
+
+> **Before you install** · This app has an ad hoc signature and has not been notarized by Apple. Both the DMG and the app failed the Gatekeeper assessment, so macOS may block them. See [Apple’s safety guidance](https://support.apple.com/en-us/102445).
+
+1. [Download the DMG](https://github.com/johnqxu/plaud_plus/releases/download/v0.8.0/Plaud-Plus-0.8.0-11-universal.dmg). You don’t need Xcode or the source code.
+2. Open the DMG, drag **Plaud Plus** to **Applications**, then eject the disk image.
+3. Open **Plaud Plus** from Applications. In **本地录音与转写** (Local recordings and transcription), click **选择文件夹** (Choose folder) and select the folder that directly contains your `.ogg` files.
+
+You can browse local recordings without a PLAUD account. [Playback and voice enhancement](#open-local-recordings) require FFmpeg. [Transcription](#optional-local-transcription) requires additional tools and models. Device sync requires [existing authorization](#how-to-get-and-use-a-plaud-token). This build cannot import or renew it.
+
+## 安装步骤
+
+> **安装前请注意** · 此应用采用临时签名，未经 Apple 公证。DMG 和应用均未通过 Gatekeeper 评估，macOS 可能阻止打开。请先阅读 [Apple 安全说明](https://support.apple.com/zh-cn/102445)。
+
+1. [下载 DMG 安装包](https://github.com/johnqxu/plaud_plus/releases/download/v0.8.0/Plaud-Plus-0.8.0-11-universal.dmg)。适用于运行 macOS 14 或更高版本的 Apple 芯片 Mac 和 Intel Mac，无需安装 Xcode 或下载源码。
+2. 双击打开 DMG，把 **Plaud Plus** 拖到 **Applications（应用程序）**，复制完成后推出磁盘映像。
+3. 从「应用程序」打开 **Plaud Plus**，在「本地录音与转写」中点击「选择文件夹」，选择直接存放 `.ogg` 录音的文件夹。
+
+浏览本地录音无需 PLAUD 账号。[回放和人声增强](#打开本地录音)需另装 FFmpeg，[转写](#可选的本地转写)需另备工具和模型。同步设备录音需已有[有效授权](#如何获取和使用-plaud-token)，此版本无法导入或更新授权。
 
 ## English
 
@@ -34,7 +58,7 @@ For a quick offline example, run `swift test --filter transcriptionStoreScansOgg
 
 ### Open local recordings
 
-Run these commands in the repository root to build and open the app.
+If you installed the app from the DMG, go straight to step 1. To build from source, run these commands in the repository root.
 
 ```sh
 ./scripts/build-app.sh
@@ -165,7 +189,7 @@ swift test
 
 ### 打开本地录音
 
-在仓库根目录运行以下命令，打包并打开应用。
+通过 DMG 安装后，直接从第 1 步开始。若从源码打包，请先在仓库根目录运行以下命令。
 
 ```sh
 ./scripts/build-app.sh
