@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unit tests for word-level alignment, boundary snapping, overlap & short-interjection retention."""
 
 from __future__ import annotations

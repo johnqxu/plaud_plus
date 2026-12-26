@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Pluggable transcription & diarization engine registry."""
 
 from __future__ import annotations

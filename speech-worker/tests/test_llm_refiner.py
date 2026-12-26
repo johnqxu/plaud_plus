@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unit tests for LocalLLMRefiner (endpoint probe, chunking, timestamp preservation, fallback)."""
 
 from __future__ import annotations

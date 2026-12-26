@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import Foundation
 
 /// Represents a local `.ogg` recording synced into the Plaud Plus export directory.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // After swift build (single-object SwiftPM builds), run from the repository root.
 // swiftc -I .build/debug .build/debug/LinkModel.o Sources/PinLink/TranscriptionController.swift scripts/voice-queue-test.swift -o .build/voice-queue-test && .build/voice-queue-test
 import Foundation

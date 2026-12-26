@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unit tests for VoiceprintRegistry (pure segment selection, enroll, Hungarian matching, CRUD)."""
 
 from __future__ import annotations

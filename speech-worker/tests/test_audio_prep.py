@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unit tests for audio_prep (48 kHz Ogg Opus -> 16 kHz mono WAV without denoise)."""
 
 from __future__ import annotations

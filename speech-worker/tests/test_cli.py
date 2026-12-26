@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unit tests for CLI commands (doctor, export-orbit, refine --disable)."""
 
 from __future__ import annotations

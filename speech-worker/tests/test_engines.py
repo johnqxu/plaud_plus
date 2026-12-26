@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unit tests for pluggable engine registry, G1 HF-token gate, and cloud engine stubs."""
 
 from __future__ import annotations

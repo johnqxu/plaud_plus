@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """G1 Engine: Qwen3-ASR-1.7B + Qwen3-ForcedAligner-0.6B (MLX) + pyannote community-1.
 
 Respects HuggingFace repository gating strictly: if no HF token is configured locally,

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unit tests for Obsidian orbit exporter format compliance and real-vault safety guard."""
 
 from __future__ import annotations

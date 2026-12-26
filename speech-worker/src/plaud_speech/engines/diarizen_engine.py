@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """G2 Engine: Qwen3-ASR-1.7B + Qwen3-ForcedAligner-0.6B (MLX) + DiariZen (VBx)."""
 
 from __future__ import annotations

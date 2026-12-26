@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Obsidian `orbit` compliant exporter for Plaud Plus transcripts.
 
 Generates the exact package layout used by `orbit/Inbox/PLAUD/`:

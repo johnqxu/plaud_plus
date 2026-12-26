@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import pytest
 from plaud_speech.voiceprint import select_pure_speaker_windows, ThreeDSpeakerExtractor

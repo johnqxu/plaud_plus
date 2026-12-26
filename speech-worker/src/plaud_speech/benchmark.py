@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Subprocess-isolated A/B benchmark runner across local speech engines (G1/G2/G3/G4).
 
 Each engine runs in its own short-lived child process so MLX / PyTorch memory is 100%

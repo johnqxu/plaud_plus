@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unified schemas for Plaud Plus speech transcription, diarization, and refinement."""
 
 from __future__ import annotations

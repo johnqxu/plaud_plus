@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Base engine abstractions, availability checks, and memory release helpers."""
 
 from __future__ import annotations

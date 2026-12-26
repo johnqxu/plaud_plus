@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Shared MLX Qwen3-ASR-1.7B + Qwen3-ForcedAligner-0.6B transcription and alignment helper."""
 
 from __future__ import annotations

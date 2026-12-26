@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Reserved cloud transcription & diarization engine interfaces (Phase 1 stubs).
 
 Defines clean adapter contracts for Aliyun Tingwu / DashScope Bailian (Paraformer-v2 /

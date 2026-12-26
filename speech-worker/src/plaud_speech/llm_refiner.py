@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Local OpenAI-compatible LLM refiner & meeting summarizer (OMLX :8003 / MTPLX :8002).
 
 Features:

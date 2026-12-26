@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Unit tests for external-disk storage guard and HF token detection."""
 
 from __future__ import annotations

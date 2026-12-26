@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """G3 Engine: End-to-End MOSS-Transcribe-Diarize (0.9B MLX via mlx-audio)."""
 
 from __future__ import annotations

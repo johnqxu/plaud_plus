@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Audio inspection and 16 kHz mono WAV preparation for NotePin S .ogg recordings.
 
 NotePin S exports Ogg Opus whose RFC 7845 decoder clock is fixed at 48 kHz even when

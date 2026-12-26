@@ -10,6 +10,8 @@ Plaud Plus is an unofficial macOS app that syncs recordings from your PLAUD Note
 
 Copy new recordings to your Mac, review a meeting or interview by speaker and time, and click a segment to hear the original audio. You can also work with existing `.ogg` files without connecting a recorder.
 
+**New checkout?** You can compile and run the tests below without a PLAUD account. Packaging requires an unbundled transport file. Initial device authorization also requires a compatible account session token and permission to use it with this client. [How to get and use a Plaud Token](#how-to-get-and-use-a-plaud-token).
+
 ### Build from source
 
 | Goal | Requirements |
@@ -28,11 +30,26 @@ swift test
 
 The first command builds the `PinLink` executable. The second runs Swift tests. Use `swift test -c release` to test the release build. The tests use simulated devices and fixtures. They cannot verify macOS permissions, real transfers, or model accuracy.
 
+For a quick offline example, run `swift test --filter transcriptionStoreScansOggSavesCacheAndBatchRenamesSpeakers`. This test uses temporary files and a synthetic transcript to check file discovery, speaker renaming, and saving. It needs no models and does not transcribe audio.
+
+**Development launch.** `swift run PinLink` targets the SwiftUI window directly. It skips the packaging check and does not include the app bundle’s permission descriptions. Startup can read the local Keychain and selected recording folder. There is no isolated demo mode. Use the tests for a clean trial and the packaged app for Bluetooth. Existing local recordings can be transcribed without an account token once the speech environment is ready.
+
 #### Package the macOS app
 
 The [packaging script](scripts/build-app.sh) requires a nonempty `Resources/.local-transport/primary`. **A fresh checkout lacks this file and packaging will stop.** If you already have an authorized copy, restore it from a trusted backup. Otherwise you can still build and test the Swift package. Keep account credentials and device keys out of this file. This repository does not provide credential extraction tools or instructions.
 
 Once configured, run `./scripts/build-app.sh` to create or update `dist/Plaud Plus.app`, or `./scripts/build-app.sh --preview` for a bundle under `dist/preview/`. Open the app bundle in Finder so macOS can read its permission descriptions. The script generates an icon, copies the transport configuration, and signs the bundle locally with an ad hoc signature. **Do not distribute a bundle containing local configuration.** Signing again may trigger new permission prompts.
+
+### How to get and use a Plaud Token
+
+**What the app needs.** In this project, `plaud-UT` refers to the personal account session token (JWT) used for initial authorization in earlier PLAUD web sign-in tests. An OAuth authorization code, verification code, workspace token, or output from MCP or CLI will not serve that purpose. The session token and `Resources/.local-transport/primary` are separate requirements. Neither can replace the other. Never write a token into that file.
+
+**Is there a supported way to get one?** We found no public self-service process that issues a compatible token for Plaud Plus. Past tests do not establish official support. [PLAUD’s API guidance](https://support.plaud.ai/hc/en-us/articles/60726890231449-How-can-I-get-API-access-to-my-Plaud-data) describes MCP and CLI for accessing your own content. [Plaud Embedded](https://docs.plaud.ai/plaud-embedded/overview) uses its own developer integration. None of these is documented as a token issuer for this app.
+
+1. Check the [international agreement](https://global.plaud.ai/pages/user-agreement) or [mainland China agreement](https://web.plaud.cn/terms-service/user-agreement-cn.html) for your account. The international agreement prohibits using service credentials to authenticate unauthorized third-party software. Owning the recorder alone does not grant this permission.
+2. For mainland China, use **我的 → 帮助与支持** in the official app or contact `support@plaud.cn`. For international accounts, contact `support@plaud.ai`. State your account region, NotePin S model, and intended use. Ask “May I use the unofficial Plaud Plus macOS client to sync my own recordings? Is there a supported way to obtain compatible authorization for it?” Do not send secrets. If permission or compatible credentials are unavailable, skip device authorization and use the local options above.
+3. **Only with explicit permission and a valid compatible credential**, use your own account and its linked device. In the configured public build, open **扫描与同步 → 导入账号授权**. Choose **中文版** or **海外版** for the account region. Enter the authorized value in **个人账号授权凭据** and select **导入并保存到钥匙串**. This online exchange stores the resulting device credentials in macOS Keychain. Check **钥匙串凭据已就绪**, the region, and the masked device identifier before scanning. Stop if they do not match.
+4. Keep tokens out of chat, issues, screenshots, logs, and source control. If authorization expires or fails, verify the region and binding, request renewed authorization from PLAUD, then use **重新导入**. Choose **清除 → 确认清除** to remove the local device credentials. This leaves recordings intact and does not revoke a server session. If exposure is suspected, contact PLAUD about revocation immediately.
 
 ### Sync from a NotePin S
 
@@ -91,11 +108,17 @@ Swift builds an executable. If the script reports `Missing local transport confi
 
 The check does not load every model. Verify that the external drive is writable, both Python environments and caches are complete, and the launcher can find the audio tools. Playback of `.ogg` also requires `ffmpeg`. Remove credentials, identifiers, file paths, and recording content from logs or screenshots before reporting issues.
 
-### Disclaimer and licensing
+### License
+
+Original project source files marked `SPDX-License-Identifier: MPL-2.0` are licensed under the [Mozilla Public License 2.0](LICENSE). Its copyleft applies at file level. If you distribute covered source, including your changes to covered files, keep it under MPL 2.0, preserve required notices, and tell recipients how to obtain the license. If you distribute executables, make the corresponding covered source available under MPL 2.0 and tell recipients how to get it. Separate files containing no covered code may use other licenses. See [Mozilla’s FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
+
+**Check model terms before commercial use.** DiariZen code uses MIT. Its default pretrained weights use CC BY-NC 4.0 and require separate permission for commercial use. Models are not bundled. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
+### Disclaimer
 
 - Plaud Plus is an independent project with no affiliation, partnership, authorization, or endorsement from PLAUD or its affiliates. PLAUD, NotePin, and other marks and product names belong to their respective owners and are used only to identify compatible products.
 - Use only devices, accounts, and recordings you are authorized to access. Follow applicable laws and service terms. Do not bypass access controls. Provide necessary notice and obtain required consent before recording, transcribing, enrolling or matching voiceprints, archiving, or sharing. Protect personal information and voiceprint data.
-- Third-party code, weights, and services have their own terms. Check permitted uses, attribution, commercial use, and redistribution restrictions, particularly for DiariZen weights. This repository includes no project license. Public visibility alone grants no general permission to copy, modify, or distribute the project.
+- Third-party code, weights, and services have their own terms. Check permitted uses, attribution, commercial use, and redistribution restrictions, particularly for DiariZen weights. The project license grants no rights to third-party materials, trademarks, accounts, or services.
 - System, firmware, API, or dependency updates may break functionality. Sync, deletion, or storage failures can cause data loss. Keep independent backups. AI transcripts, speaker identification, and notes may be wrong. Verify them against the original audio and never rely on them alone for identity or important decisions.
 - This project is provided as is, without express or implied warranties. To the extent permitted by applicable law, the authors and contributors disclaim liability for losses arising from use of, or inability to use, this project.
 
@@ -104,6 +127,8 @@ The check does not load every model. Verify that the external drive is writable,
 > **独立非官方项目**，与 PLAUD 无隶属关系，未获其授权或背书。现有真机记录来自个人使用的 NotePin S 和中国区账号。其他型号未经验证，其他区域和固件的测试范围有限，实测结果不代表官方支持或兼容性承诺。
 
 Plaud Plus 是一款非官方 macOS 应用，可将 PLAUD NotePin S 的录音增量同步到 Mac，在本地转写并标注说话人。你可以按时间查看会议或访谈记录，点击片段回听原声。已有 `.ogg` 文件也可以直接在本地处理，无需连接设备。
+
+**第一次检出源码？** 无需 PLAUD 账号即可按下文编译和测试。打包需要仓库未提供的传输配置。真机首次授权还需要兼容的账号会话令牌，并且须获准在本客户端中使用。详见[如何获取和使用 Plaud Token](#如何获取和使用-plaud-token)。
 
 ### 从源码开始
 
@@ -123,11 +148,26 @@ swift test
 
 第一条命令编译可执行文件 `PinLink`，第二条运行 Swift 测试。还可用 `swift test -c release` 测试发布构建。测试使用模拟设备和测试数据，不能验证系统授权、真机传输或语音模型效果。
 
+想离线体验一项功能，可运行 `swift test --filter transcriptionStoreScansOggSavesCacheAndBatchRenamesSpeakers`。测试用临时文件和合成转写检查录音列表、说话人改名与保存，不加载模型，也不实际识别音频。
+
+**开发启动**。运行 `swift run PinLink` 会直接尝试打开 SwiftUI 窗口，不经过打包检查，也没有应用包里的权限说明。启动时可能读取本机钥匙串和所选录音目录。项目没有隔离的演示模式。想在干净环境中试用请运行测试，使用蓝牙请打开打包后的应用。语音环境就绪后，转写已有本地录音无需账号令牌。
+
 #### 打包 macOS 应用
 
 [打包脚本](scripts/build-app.sh)要求 `Resources/.local-transport/primary` 存在且非空。**仓库不提供此文件，直接打包会退出。** 如果你已合法持有这份配置，请从可信备份恢复。没有配置仍可编译和测试 Swift 包。不要把账号凭据或设备密钥放进去。仓库不提供获取账号凭据的工具或教程。
 
 配置就绪后，运行 `./scripts/build-app.sh` 生成或更新 `dist/Plaud Plus.app`，也可用 `./scripts/build-app.sh --preview` 在 `dist/preview/` 生成预览包。请从访达打开应用包，以加载系统权限说明。脚本会生成图标、复制传输配置并使用本机临时签名。**请勿分发含本机配置的应用包。** 重新签名后，系统可能再次询问权限。
+
+### 如何获取和使用 Plaud Token
+
+**需要哪种令牌？** 本项目所说的 `plaud-UT` 是早期实测中登录 PLAUD 网页后用于客户端首次授权的个人账号会话令牌（JWT）。OAuth 授权码、验证码、工作区令牌以及 MCP 或 CLI 的输出都不能拿来替代。会话令牌和 `Resources/.local-transport/primary` 传输配置用途独立，不能互换。切勿把令牌写入该文件。
+
+**有官方获取入口吗？** 目前未查到为 Plaud Plus 自助签发兼容令牌的公开入口。历史测试成功不代表官方支持。[PLAUD 官方 API 说明](https://support.plaud.ai/hc/en-us/articles/60726890231449-How-can-I-get-API-access-to-my-Plaud-data)介绍了通过 MCP 和 CLI 访问本人内容的方式。[Plaud Embedded](https://docs.plaud.ai/plaud-embedded/overview) 有独立的开发者接入流程。上述文档均未说明这些渠道能为本客户端签发令牌。
+
+1. 根据账号区域查阅[国际版用户协议](https://global.plaud.ai/pages/user-agreement)或[中国大陆版用户协议](https://web.plaud.cn/terms-service/user-agreement-cn.html)。国际版协议禁止用服务凭据为未经授权的第三方软件认证。拥有设备本身并不授予这项权限。
+2. 中国大陆账号可在官方应用中进入「我的 → 帮助与支持」，或联系 `support@plaud.cn`。海外账号可联系 `support@plaud.ai`。说明账号区域、NotePin S 型号及用途，可这样询问：“是否允许用非官方 macOS 客户端 Plaud Plus 同步我自己的录音？如允许，是否有官方支持的兼容授权获取方式？”请勿发送凭据。未获许可或没有兼容凭据时，请跳过真机授权，使用上面的本地功能。
+3. **仅在明确获准且已有有效兼容凭据时操作**，限本人账号及已绑定的本人设备。在配置完毕的公开版中，打开「扫描与同步 → 导入账号授权」，按账号区域选择「中文版」或「海外版」。在「个人账号授权凭据」中输入获准使用的值，点击「导入并保存到钥匙串」。应用会联网换取设备凭据并存入 macOS 钥匙串。扫描前确认出现「钥匙串凭据已就绪」，核对区域和脱敏设备标识，不匹配请停止。
+4. 不要在聊天、问题报告、截图、日志或代码仓库里留下令牌。授权过期或失败时，先核对区域和绑定关系，向 PLAUD 咨询更新授权，取得新授权后点「重新导入」。选择「清除 → 确认清除」可移除本机设备凭据，录音仍会保留，服务端会话也不会因此撤销。怀疑泄露时请立即联系 PLAUD 申请撤销。
 
 ### 从 NotePin S 同步
 
@@ -186,10 +226,16 @@ Swift 构建只生成可执行文件。若打包提示 `Missing local transport 
 
 环境检查不会逐一加载模型。请核对外置盘可写、两个 Python 环境和模型缓存齐全，且启动脚本能找到音频工具。回放 `.ogg` 也需要 `ffmpeg`。反馈问题时请移除日志和截图中的凭据、设备标识、路径及录音内容。
 
-### 免责声明与许可
+### 许可证
+
+本项目中标有 `SPDX-License-Identifier: MPL-2.0` 的原创源文件采用 [Mozilla 公共许可证 2.0](LICENSE)。该许可的开源义务以文件为单位。分发受覆盖的源码（包括对这些文件的修改）时，须继续采用 MPL 2.0，保留必要声明，并告知接收者如何取得许可证。分发可执行文件时，须按 MPL 2.0 提供对应的受覆盖源码，并告知接收者获取方式。不含受覆盖代码的独立文件可以采用其他许可。详见 [Mozilla 常见问题](https://www.mozilla.org/en-US/MPL/2.0/FAQ/)。
+
+**商用前请核对模型条款。** DiariZen 代码采用 MIT，默认使用的预训练权重采用 CC BY-NC 4.0，商用需另获许可。仓库不附模型。详见[第三方说明](THIRD_PARTY_NOTICES.md)。
+
+### 免责声明
 
 - 本项目独立开发，与 PLAUD 及其关联方无隶属、合作、授权或背书关系。PLAUD、NotePin 及其他商标和产品名称归各自权利人所有，仅用于说明兼容对象。
 - 仅在有权使用相关设备、账号和录音时使用。请遵守适用法律及相关服务条款，不得绕过访问控制。录音、转写、登记或比对声纹、归档和分享前，应履行必要的告知义务并取得所需同意，妥善保护个人信息和声纹数据。
-- 第三方代码、模型权重和服务各有许可或使用条款。使用前请分别核对用途、署名、商用及再分发限制，特别是 DiariZen 权重的使用限制。本仓库目前未附项目许可证，公开可读不等于授予复制、修改或分发许可。
+- 第三方代码、模型权重和服务各有许可或使用条款。使用前请分别核对用途、署名、商用及再分发限制，特别是 DiariZen 权重的使用限制。项目许可证不授予第三方材料、商标、账号或服务的使用权。
 - 系统、固件、接口或依赖升级可能导致功能失效。同步、删除和存储故障可能造成数据丢失，请独立备份。AI 转写、说话人识别和纪要可能有误，请对照原录音人工核实，不要据此单独认定身份或作出重要决定。
 - 本项目按现状提供，不作明示或默示担保。在适用法律允许的范围内，作者和贡献者不对使用或无法使用本项目所造成的损失承担责任。

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Word-level ASR <-> Diarization alignment with overlap retention & boundary snapping."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Standalone subprocess runner for DiariZen inside its isolated venv-diarizen.
 
 Executed as:

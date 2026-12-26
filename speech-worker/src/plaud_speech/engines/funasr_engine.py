@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """G4 Engine: Classic Chinese Baseline — FunASR (Paraformer-zh + FSMN-VAD + CT-Punc + CAM++)."""
 
 from __future__ import annotations

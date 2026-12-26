@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import Foundation
 
 /// A movement pattern is never a device identity. No peer handle leaves this type.

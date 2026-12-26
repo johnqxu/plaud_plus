@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import Foundation
 
 /// A single, opt-in passive comparison. Inputs are discovery events only.

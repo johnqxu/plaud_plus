@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """External-disk storage guard and environment enforcement.
 
 Ensures all model weights, HuggingFace/ModelScope/Torch/uv caches, and temp files

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Local Voiceprint Registry based on 3D-Speaker ERes2NetV2.
 
 Features:
